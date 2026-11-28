@@ -122,13 +122,47 @@ class Program
             Call("StartGame"); Enemies.Clear();
             var flyingEnemy = AddEnemy(500, 300);
             var targetEnemy = AddEnemy(520, 300);
-            Game.GetMethod("LaunchEnemy", Flags)!.Invoke(game, new object[] { flyingEnemy, 1f, 0f });
+            Game.GetMethod("LaunchEnemy", Flags)!.Invoke(game, new object[] { flyingEnemy, 1f, 0f, false });
             Call("CheckEnemyCollisions");
             Check(EnemyHp(targetEnemy) == 1 && (int)Get("score") == 50,
                 "chain impact damages target and awards chain points");
             Call("CheckEnemyCollisions");
             Check(EnemyHp(targetEnemy) == 1 && (int)Get("score") == 50,
                 "same overlapping pair cannot repeatedly score");
+
+            Call("StartGame"); Enemies.Clear();
+            Player.X = 680;
+            AddEnemy(731, Player.Y);
+            AddEnemy(805, Player.Y);
+            Call("Kick");
+            for (int frame = 0; frame < 45; frame++)
+            {
+                Game.GetMethod("MoveEnemies", Flags)!.Invoke(game, new object[] { 1f / 60 });
+                Call("CheckEnemyCollisions");
+                Call("RemoveDefeatedEnemies");
+            }
+            Check(Enemies.Count == 0 && (int)Get("score") == 325,
+                "one kick into a second robot and the wall awards exactly one bank shot");
+
+            Call("StartGame");
+            var step = Game.GetMethod("StepPlayer", Flags)!;
+            void Move(float dx, float dy, float dt, bool dash) =>
+                step.Invoke(game, new object[] { dx, dy, dt, dash });
+            Move(0, -1, 0.04f, true);
+            int hpBeforeDash = Player.Hp;
+            Game.GetMethod("HurtPlayer", Flags)!.Invoke(game, new object[] { "전기 바닥", Player.X, Player.Y });
+            Check(Player.Hp == hpBeforeDash && Player.Y == 288, "dash follows fresh input and protects against damage");
+            for (int i = 0; i < 4; i++) Move(0, 0, 0.04f, false);
+            Check(Math.Abs(Player.Y - 176) < 0.01f && Player.DashTime == 0, "dash covers 144 pixels including its partial last frame");
+            Move(0, 0, 0.05f, true);
+            Check(Player.DashTime == 0 && Player.DashCooldown > 0, "cooldown blocks repeated dash");
+            for (int i = 0; i < 50; i++) Move(0, 0, 0.05f, false);
+            Player.Y = 110;
+            Move(0, 0, 0.05f, true);
+            Check(Player.DashTime > 0 && Player.Y == 108, "recharged dash uses last direction and stops at the arena wall");
+            Call("StartRound"); Call("StartRound");
+            bool onHazard = (bool)Game.GetMethod("InHazard", Flags)!.Invoke(game, new object[] { Player.X, Player.Y, Player.Radius })!;
+            Check(!onHazard && Player.DashCooldown == 0 && Player.DashTime == 0, "third round begins off the cross with dash ready");
 
             Call("StartGame"); Enemies.Clear(); AddEnemy(Player.X, Player.Y);
             Game.GetMethod("MoveEnemies", Flags)!.Invoke(game, new object[] { 0.01f });

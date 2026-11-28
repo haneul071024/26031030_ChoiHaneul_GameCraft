@@ -14,6 +14,8 @@ namespace ActionGame
         public float DirectionX = 1;
         public float DirectionY = 0;
         public float KickCooldown = 0;
+        public float DashTime;
+        public float DashCooldown;
         public float InvincibleTime = 0; // 피격 직후 연속으로 체력이 깎이지 않게 한다.
     }
 }

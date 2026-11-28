@@ -131,7 +131,8 @@ namespace ActionGame
             roundBonus = 0;
             hurtFlash = 0;
             player.X = 310;
-            player.Y = 320;
+            player.Y = round == 3 ? 235 : 320;
+            player.DashTime = player.DashCooldown = 0;
             player.KickCooldown = player.InvincibleTime = 0;
             player.DirectionX = 1;
             player.DirectionY = 0;
@@ -318,22 +319,39 @@ namespace ActionGame
             if (IsHeld(Keys.S) || IsHeld(Keys.Down)) dy += 1;
             if (IsHeld(Keys.A) || IsHeld(Keys.Left)) dx -= 1;
             if (IsHeld(Keys.D) || IsHeld(Keys.Right)) dx += 1;
+            StepPlayer(dx, dy, dt, Input.IsKeyDown(Keys.Space));
+            playerMoving = Distance(previousX, previousY, player.X, player.Y) > 0.001f;
+            playerWalkTime = playerMoving ? playerWalkTime + dt : 0;
+        }
 
+        private void StepPlayer(float dx, float dy, float dt, bool dashPressed)
+        {
+            player.DashCooldown = Math.Max(0, player.DashCooldown - dt);
             float length = MathF.Sqrt(dx * dx + dy * dy);
             if (length > 0)
             {
                 // 대각선도 같은 속도가 되도록 방향의 길이를 1로 만든다.
                 dx /= length;
                 dy /= length;
-                player.DirectionX = dx;
-                player.DirectionY = dy;
-                player.X += dx * player.Speed * dt;
-                player.Y += dy * player.Speed * dt;
+                if (player.DashTime <= 0)
+                {
+                    player.DirectionX = dx;
+                    player.DirectionY = dy;
+                }
             }
+            if (dashPressed && player.DashCooldown <= 0)
+            {
+                player.DashTime = GameRules.DashDuration;
+                player.DashCooldown = GameRules.DashCooldown;
+                player.InvincibleTime = Math.Max(player.InvincibleTime, GameRules.DashDuration);
+            }
+            // 마지막 프레임은 남은 대시 시간만큼만 질주하고 나머지는 보통 이동한다.
+            float burst = Math.Min(dt, player.DashTime);
+            player.DashTime -= burst;
+            player.X += player.DirectionX * GameRules.DashSpeed * burst + dx * player.Speed * (dt - burst);
+            player.Y += player.DirectionY * GameRules.DashSpeed * burst + dy * player.Speed * (dt - burst);
             player.X = Math.Clamp(player.X, arena.Left + player.Radius, arena.Right - player.Radius);
             player.Y = Math.Clamp(player.Y, arena.Top + player.Radius, arena.Bottom - player.Radius);
-            playerMoving = Distance(previousX, previousY, player.X, player.Y) > 0.001f;
-            playerWalkTime = playerMoving ? playerWalkTime + dt : 0;
         }
 
         private void Kick()
@@ -356,14 +374,15 @@ namespace ActionGame
                     AddEffect("hit_spark_sheet", enemy.X, enemy.Y, 66, 0.20f);
                     assets?.QueueSound("metal_hit");
                     enemy.Hp -= 1;
-                    LaunchEnemy(enemy, player.DirectionX, player.DirectionY);
+                    LaunchEnemy(enemy, player.DirectionX, player.DirectionY, false);
                 }
             }
         }
 
         // 좌표를 즉시 옮기지 않고 속도를 저장한다. 실제 이동은 MoveEnemies에서 한다.
-        private void LaunchEnemy(Enemy enemy, float dx, float dy)
+        private void LaunchEnemy(Enemy enemy, float dx, float dy, bool byEnemy)
         {
+            enemy.LaunchedByEnemy = byEnemy;
             enemy.VelocityX = dx * GameRules.LaunchSpeed;
             enemy.VelocityY = dy * GameRules.LaunchSpeed;
             enemy.FlyTime = GameRules.FlyDuration;
@@ -398,6 +417,8 @@ namespace ActionGame
                         AddEffect("wall_hit_sheet", wallX, wallY, 80, 0.28f, wallAngle);
                         assets?.QueueSound("wall_hit");
                         enemy.Hp -= 1; // 벽에 날려 맞히면 추가 피해!
+                        if (enemy.LaunchedByEnemy)
+                            AddScore(GameRules.BankShotScore, enemy.X, enemy.Y, "쿠션샷");
                         enemy.FlyTime = 0;
                     }
                 }
@@ -441,7 +462,7 @@ namespace ActionGame
                         float speed = MathF.Sqrt(flying.VelocityX * flying.VelocityX + flying.VelocityY * flying.VelocityY);
                         if (speed > 0)
                         {
-                            LaunchEnemy(target, flying.VelocityX / speed, flying.VelocityY / speed);
+                            LaunchEnemy(target, flying.VelocityX / speed, flying.VelocityY / speed, true);
                             target.HitEnemies.Add(flying); // 방금 부딪힌 적을 즉시 다시 때리지 않는다.
                         }
                         AddScore(GameRules.ChainScore, target.X, target.Y - 25, "연쇄");
@@ -518,6 +539,12 @@ namespace ActionGame
 
             float playerAngle = kickEffectTime > 0 ? kickAngle : MathF.Atan2(player.DirectionY, player.DirectionX);
             DrawShadow(player.X, player.Y, 19);
+            if (player.DashTime > 0)
+            {
+                for (int i = 3; i >= 1; i--)
+                    assets.DrawSprite("player_idle", player.X - player.DirectionX * i * 9,
+                        player.Y - player.DirectionY * i * 9, 48, playerAngle, 0.12f * (4 - i));
+            }
             DrawPlayerDirection(playerAngle);
             float opacity = player.InvincibleTime > 0 && (int)(player.InvincibleTime * 12) % 2 == 0 ? 0.35f : 1;
             if (kickEffectTime > 0)

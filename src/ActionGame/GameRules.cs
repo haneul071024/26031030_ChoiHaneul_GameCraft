@@ -11,6 +11,10 @@ namespace ActionGame
         public const float FlyDuration = 0.65f;
         public const int DefeatScore = 100;
         public const int ChainScore = 50;
+        public const int BankShotScore = 75;
+        public const float DashDuration = 0.18f;
+        public const float DashSpeed = 800;
+        public const float DashCooldown = 2.4f;
         public const float HazardCycle = 6;
         public const float HazardWarning = 2.5f;
         public const float HazardStart = 4;

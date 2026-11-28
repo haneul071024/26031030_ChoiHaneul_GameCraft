@@ -72,9 +72,11 @@ namespace ActionGame
             Text(number, $"{remaining}대", 742, 39, 90, 30, White);
 
             // 키 모양과 행동 이름을 분리해서 빠르게 찾을 수 있게 한다.
-            KeyHint("WASD / 방향키", "이동", 38, 583, 116);
-            KeyHint("J", "발차기", 235, 583, 30);
-            KeyHint("Esc", "일시정지", 390, 583, 42);
+            KeyHint("WASD / 방향키", "이동", 30, 583, 116);
+            KeyHint("J", "발차기", 209, 583, 30);
+            string dash = player.DashCooldown > 0 ? $"대시 {player.DashCooldown:0.0}초" : "대시 준비";
+            KeyHint("Space", dash, 308, 583, 52);
+            KeyHint("Esc", "일시정지", 466, 583, 42);
             KeyHint("M", "음악", 590, 583, 30);
             KeyHint("Alt+Enter", "전체 화면", 710, 583, 78);
         }
@@ -137,9 +139,10 @@ namespace ActionGame
                 assets.DrawSprite("enemy_basic", x + 88, 418, 27);
                 Text(body, $"× {GameRules.EnemyCount(i + 1)}", x + 110, 407, 85, 25, Muted);
             }
-            KeyHint("WASD / 방향키", "이동", 175, 449, 116);
-            KeyHint("J", "발차기", 425, 449, 32);
-            KeyHint("Esc", "일시정지", 585, 449, 42);
+            KeyHint("WASD / 방향키", "이동", 105, 449, 116);
+            KeyHint("J", "발차기", 326, 449, 32);
+            KeyHint("Space", "대시", 470, 449, 53);
+            KeyHint("Esc", "일시정지", 640, 449, 42);
             assets.DrawHud(new Rect(275, 489, 350, 65));
             assets.DrawSprite("kick_ready", 310, 520, 36, 0, 0.75f + MathF.Sin(time * 4) * 0.25f);
             Text(centered, "ENTER  작전 시작", 330, 507, 260, 30, Gold);
@@ -213,9 +216,9 @@ namespace ActionGame
             Box(0, 235, 900, 150, C(4, 10, 18, 0.9f));
             Text(centered, $"구역 {round:00} / 03", 100, 249, 700, 26, Gold);
             Text(resultTitle, GameRules.RoundName(round), 100, 282, 700, 50, White);
-            string tip = round == 1 ? "벽에 밀어붙이고, 적끼리 부딪히게 하세요" :
+            string tip = round == 1 ? "쿠션샷 +75점! 킥으로 다른 적을 밀어 벽에 맞히세요" :
                 round == 2 ? "노란 예고 뒤 전류 방출! 적을 전기 바닥으로 유도하세요" :
-                "십자 전기 주의! 네 모서리의 안전 공간을 활용하세요";
+                "십자 전기 주의! Space 대시로 전류를 건너세요";
             Text(centered, tip, 100, 338, 700, 27, Muted);
             Box(300, 375, 300 * (1 - remaining / GameRules.ReadyDuration), 3, Gold);
         }
